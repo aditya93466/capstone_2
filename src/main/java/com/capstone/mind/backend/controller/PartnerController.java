@@ -2,9 +2,14 @@ package com.capstone.mind.backend.controller;
 
 import com.capstone.mind.backend.dto.*;
 import com.capstone.mind.backend.service.PartnerService;
+import com.capstone.mind.backend.util.PaginationUtils;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,31 +20,38 @@ public class PartnerController {
     private final PartnerService partnerService;
 
     @PostMapping
-    public PartnerResponse create(@RequestBody PartnerRequest request) {
-        return partnerService.createPartner(request);
+    public ResponseEntity<PartnerResponse> createPartner(@Valid @RequestBody PartnerRequest request) {
+        PartnerResponse response = partnerService.createPartner(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/{id}")
-    public PartnerResponse get(@PathVariable Long id) {
-        return partnerService.getPartner(id);
+    public ResponseEntity<PartnerResponse> getPartner(@PathVariable Long id) {
+        PartnerResponse response = partnerService.getPartner(id);
+        return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{id}")
-    public PartnerResponse update(@PathVariable Long id, @RequestBody PartnerRequest request) {
-        return partnerService.updatePartner(id, request);
+    public ResponseEntity<PartnerResponse> updatePartner(@PathVariable Long id,
+                                                         @Valid @RequestBody PartnerRequest request) {
+        PartnerResponse response = partnerService.updatePartner(id, request);
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping
-    public Page<PartnerResponse> list(
+    public ResponseEntity<PaginationResponse<PartnerResponse>> listPartners(
             @RequestParam(required = false) String name,
             @RequestParam(required = false) String email,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @PageableDefault(size = 20) Pageable pageable) {
 
-        PartnerFilterRequest filter = new PartnerFilterRequest();
-        filter.setName(name);
-        filter.setEmail(email);
+        PartnerFilterRequest filter = PartnerFilterRequest.builder()
+                .name(name)
+                .email(email)
+                .build();
 
-        return partnerService.listPartners(filter, PageRequest.of(page, size));
+        Page<PartnerResponse> page = partnerService.listPartners(filter, pageable);
+        PaginationResponse<PartnerResponse> response = PaginationUtils.buildResponse(page);
+
+        return ResponseEntity.ok(response);
     }
 }
